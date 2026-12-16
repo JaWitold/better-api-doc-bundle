@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "description": "Only for the browser tests, the bundle itself needs no Node.js",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}

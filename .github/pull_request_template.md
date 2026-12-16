@@ -4,7 +4,7 @@
 
 ## Checklist
 
-- [ ] `composer check` passes
+- [ ] `composer check` and `npm test` pass
 - [ ] New behaviour has a test
 - [ ] UI changes: tried in `composer demo`, light and dark, with a screenshot here
 - [ ] `CHANGELOG.md` has a line under Unreleased
