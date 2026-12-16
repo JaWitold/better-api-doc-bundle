@@ -96,3 +96,15 @@ jobs:
         with:
           name: playwright-${{ matrix.dependencies }}
           path: test-results
+
+  # The only check the branch protection of main requires. List every job here.
+  ci-ok:
+    name: CI OK
+    if: always()
+    needs: [composer, code-style, phpstan, phpunit, javascript, playwright]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: jq -e 'all(.[]; .result == "success")' <<< "$NEEDS"
+        env:
+          NEEDS: ${{ toJSON(needs) }}
