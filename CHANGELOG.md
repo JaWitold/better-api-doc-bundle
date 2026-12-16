@@ -4,6 +4,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-16
+
+### Changed
+
+- `symfony/process` is now optional, so production installs can leave it out. `better-api-doc:changes` is available only when it is
+  installed: if the command is gone after the update, run `composer require --dev symfony/process`.
+
 ## 1.0.0 - 2026-12-16
 
 ### Added

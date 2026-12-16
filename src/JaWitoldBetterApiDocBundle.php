@@ -13,6 +13,7 @@ use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+use Symfony\Component\Process\Process;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
@@ -82,6 +83,11 @@ class JaWitoldBetterApiDocBundle extends AbstractBundle
         $services->set(BetterApiDocExtension::class)
             ->args([$config['sign_in'], $config['changes']['file']])
             ->tag('twig.extension');
+
+        // Not willBeAvailable(): the command must also work when symfony/process is only a dev dependency.
+        if (!class_exists(Process::class)) {
+            return;
+        }
 
         $services->set(BaseSpecDumper::class)
             ->args(['%kernel.project_dir%']);
