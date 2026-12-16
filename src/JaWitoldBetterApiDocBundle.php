@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace JaWitold\BetterApiDocBundle;
 
+use JaWitold\BetterApiDocBundle\Changes\BaseSpecDumper;
+use JaWitold\BetterApiDocBundle\Changes\ChangeSummary;
+use JaWitold\BetterApiDocBundle\Changes\Oasdiff;
+use JaWitold\BetterApiDocBundle\Command\ChangesCommand;
 use JaWitold\BetterApiDocBundle\Twig\BetterApiDocExtension;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
 class JaWitoldBetterApiDocBundle extends AbstractBundle
 {
@@ -76,5 +82,24 @@ class JaWitoldBetterApiDocBundle extends AbstractBundle
         $services->set(BetterApiDocExtension::class)
             ->args([$config['sign_in'], $config['changes']['file']])
             ->tag('twig.extension');
+
+        $services->set(BaseSpecDumper::class)
+            ->args(['%kernel.project_dir%']);
+
+        $services->set(Oasdiff::class)
+            ->args([$config['changes']['oasdiff'], '%kernel.project_dir%/var/better-api-doc']);
+
+        $services->set(ChangeSummary::class);
+
+        $services->set(ChangesCommand::class)
+            ->args([
+                service('nelmio_api_doc.render_docs'),
+                service(BaseSpecDumper::class),
+                service(Oasdiff::class),
+                service(ChangeSummary::class),
+                service('filesystem'),
+                $config['changes']['file'],
+            ])
+            ->tag('console.command');
     }
 }
