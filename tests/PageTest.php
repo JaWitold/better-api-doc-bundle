@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace JaWitold\BetterApiDocBundle\Tests;
 
+use Composer\Autoload\ClassLoader;
 use JaWitold\BetterApiDocBundle\JaWitoldBetterApiDocBundle;
 use JaWitold\BetterApiDocBundle\Tests\App\Kernel;
 use JaWitold\BetterApiDocBundle\Twig\BetterApiDocExtension;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Process\Process;
 
 #[CoversClass(JaWitoldBetterApiDocBundle::class)]
 #[CoversClass(BetterApiDocExtension::class)]
@@ -128,6 +132,24 @@ class PageTest extends TestCase
 
         static::assertSame('Our own title', $page->filter('title')->text());
         static::assertCount(1, $page->filter('.api-doc-header'));
+    }
+
+    #[RunInSeparateProcess]
+    public function testShowsMarkersWithoutTheCommandWhenSymfonyProcessIsMissing(): void
+    {
+        foreach (ClassLoader::getRegisteredLoaders() as $loader) {
+            $loader->unregister();
+            spl_autoload_register(static function (string $class) use ($loader): void {
+                if (!str_starts_with($class, 'Symfony\Component\Process\\')) {
+                    $loader->loadClass($class);
+                }
+            });
+        }
+        static::assertFalse(class_exists(Process::class));
+        file_put_contents($this->changesFile, '{"operations": {}}');
+
+        static::assertSame(['operations' => []], $this->changes());
+        static::assertFalse((new Application(new Kernel('test', ['changes' => ['file' => $this->changesFile]], self::BEARER)))->has('better-api-doc:changes'));
     }
 
     private function changes(): mixed
