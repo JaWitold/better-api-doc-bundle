@@ -1542,8 +1542,8 @@ body {
     scroll-margin-block: 28px;
 }
 
-.api-doc-palette__option--schema {
-    grid-template-columns: minmax(0, 1fr);
+.api-doc-palette__option--plain {
+    grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .api-doc-palette__option[aria-selected="true"] {
@@ -1554,6 +1554,11 @@ body {
 .api-doc-palette__name {
     font-weight: 600;
     overflow-wrap: anywhere;
+}
+
+.api-doc-palette__count {
+    color: var(--doc-text-muted);
+    font-size: 13px;
 }
 
 .api-doc-palette__summary {

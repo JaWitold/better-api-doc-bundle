@@ -13,6 +13,13 @@ function searchApi(query, entries) {
         : [];
 }
 
+function countTags(tagsByEndpoint) {
+    const counts = new Map();
+    tagsByEndpoint.forEach((tags) => new Set(tags?.length ? tags : ['default']).forEach((tag) => counts.set(tag, (counts.get(tag) ?? 0) + 1)));
+
+    return [...counts];
+}
+
 function apiDocWhenRendered(find, then, frames = 90) {
     const element = find();
     if (element) {
@@ -24,7 +31,8 @@ function apiDocWhenRendered(find, then, frames = 90) {
 
 function apiDocHoldInView(find, milliseconds = 600) {
     const hold = new AbortController();
-    ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach((type) => window.addEventListener(type, () => hold.abort(), { signal: hold.signal, passive: true }));
+    // Deferred: the key press that got us here is still on its way to window.
+    setTimeout(() => ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach((type) => window.addEventListener(type, () => hold.abort(), { signal: hold.signal, passive: true })));
     setTimeout(() => hold.abort(), milliseconds);
 
     const scroll = () => {
@@ -121,6 +129,19 @@ function apiDocNavigation(system) {
         );
     };
 
+    const openTag = (tag) => {
+        const find = () => document.querySelector(`.opblock-tag[data-tag="${CSS.escape(tag)}"]`);
+        if (!specSelectors.taggedOperations().has(tag)) {
+            apiDocActions.clearFilters();
+        }
+
+        layoutActions.show(['operations-tag', tag], true);
+        apiDocWhenRendered(find, (element) => {
+            apiDocHoldInView(find);
+            element.querySelector('button').focus({ preventScroll: true });
+        });
+    };
+
     const openSchema = (name) => {
         const path = ['components', 'schemas'];
         if (!specSelectors.taggedOperations().size) {
@@ -146,7 +167,7 @@ function apiDocNavigation(system) {
         );
     };
 
-    return { openOperation, openSchema };
+    return { openOperation, openTag, openSchema };
 }
 
 function apiDocPalette() {
@@ -177,8 +198,15 @@ function apiDocPalette() {
             method: operation.get('method'),
             summary: operation.getIn(['operation', 'summary']),
             deprecated: true === operation.getIn(['operation', 'deprecated']),
-            text: [apiDocOperationKey(operation), operation.getIn(['operation', 'summary']), operation.getIn(['operation', 'tags', 0])].join(' '),
+            text: [apiDocOperationKey(operation), operation.getIn(['operation', 'summary']), operation.getIn(['operation', 'tags'])?.join(' ')].join(' '),
             open: () => apiDocNavigation(props).openOperation(operation),
+        })), [operations]);
+        const tags = React.useMemo(() => countTags(operations.toArray().map((operation) => operation.getIn(['operation', 'tags'])?.toArray())).map(([name, count], index) => ({
+            id: `api-doc-option-tag-${index}`,
+            name,
+            count,
+            text: name,
+            open: () => apiDocNavigation(props).openTag(name),
         })), [operations]);
         const schemas = React.useMemo(() => definitions.keySeq().toArray().map((name) => ({
             id: `api-doc-option-schema-${name}`,
@@ -193,7 +221,7 @@ function apiDocPalette() {
             .filter((key) => !favorites.includes(key)).slice(0, visibleRecent);
         const isSearching = query.trim().length > 0;
         const groups = (isSearching
-            ? [['Endpoints', searchApi(query, endpoints)], ['Schemas', searchApi(query, schemas)]]
+            ? [['Tags', searchApi(query, tags)], ['Endpoints', searchApi(query, endpoints)], ['Schemas', searchApi(query, schemas)]]
             : [['Favorites', pick(favorites)], ['Recent', pick(recent)]]
         ).filter(([, results]) => results.length).map(([title, results]) => ({
             title,
@@ -268,22 +296,23 @@ function apiDocPalette() {
             id: option.id,
             role: 'option',
             'aria-selected': option === current,
-            className: `api-doc-palette__option${option.method ? '' : ' api-doc-palette__option--schema'}`,
+            className: `api-doc-palette__option${option.method ? '' : ' api-doc-palette__option--plain'}`,
             onClick: () => choose(option),
             onMouseMove: () => setActive(options.indexOf(option)),
         },
             option.method && h('span', { className: 'api-doc-method', 'data-method': option.method }, option.method.toUpperCase()),
             h('span', { className: 'api-doc-palette__name' },
                 option.name.split(/(?=\/)/).map((part, index) => h(React.Fragment, { key: index }, index > 0 && h('wbr'), part))),
+            option.count && h('span', { className: 'api-doc-palette__count' }, `${option.count} ${1 === option.count ? 'endpoint' : 'endpoints'}`),
             option.deprecated && h('span', { className: 'api-doc-badge' }, 'Deprecated'),
             option.summary && h('span', { className: 'api-doc-palette__summary' }, option.summary));
 
-        const emptyText = isSearching ? `Nothing matches “${query.trim()}”.` : 'Type a path, a summary or a schema name.';
+        const emptyText = isSearching ? `Nothing matches “${query.trim()}”.` : 'Type a path, a summary, a tag or a schema name.';
 
         return h('dialog', {
             ref: dialog,
             className: 'api-doc-palette',
-            'aria-label': 'Go to endpoint or schema',
+            'aria-label': 'Go to endpoint, tag or schema',
             ...backdrop,
         }, h('div', { className: 'api-doc-palette__panel' },
             h('input', {
@@ -291,8 +320,8 @@ function apiDocPalette() {
                 role: 'combobox',
                 autoComplete: 'off',
                 spellCheck: false,
-                placeholder: 'Go to endpoint or schema',
-                'aria-label': 'Go to endpoint or schema',
+                placeholder: 'Go to endpoint, tag or schema',
+                'aria-label': 'Go to endpoint, tag or schema',
                 'aria-expanded': options.length > 0,
                 'aria-controls': 'api-doc-palette-results',
                 'aria-autocomplete': 'list',

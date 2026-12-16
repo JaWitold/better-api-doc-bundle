@@ -98,6 +98,13 @@ test('search needs every word, in any order and case', () => {
 
 test('an empty search finds nothing', () => assert.deepEqual(names('  '), []));
 
+test('tags count every endpoint they are on, endpoints without a tag are under default', () => {
+    assert.deepEqual(
+        countTags([['Books'], ['Orders', 'Books'], undefined, [], ['Orders', 'Orders']]),
+        [['Books', 2], ['Orders', 2], ['default', 2]],
+    );
+});
+
 test('differences name changed, added and removed fields by path', () => {
     assert.deepEqual(
         jsonDifferences(

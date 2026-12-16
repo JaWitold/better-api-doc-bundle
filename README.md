@@ -29,7 +29,7 @@ Open your docs page. That's it.
 
 | | |
 | --- | --- |
-| 🔎 **Go to anything** | `Ctrl K` or `/` finds endpoints and schemas by path, summary or tag |
+| 🔎 **Go to anything** | `Ctrl K` or `/` finds endpoints, tags and schemas by path, summary or name |
 | 🔐 **Real sign-in** | Email and password instead of pasting tokens. Shows when the session ends and renews it |
 | ✅ **Body check while you type** | Differences from the schema, by field, before you press Execute. You can still send anything |
 | 🕘 **Request history** | Last 15 requests: compare with the previous one, reopen with the same values |
@@ -51,7 +51,7 @@ No build step, no `assets:install`, no JavaScript dependencies of its own.
 
 ### Find it
 
-![Search for "book" listing endpoints and schemas](docs/images/search.png)
+![Search for "book" listing tags, endpoints and schemas](docs/images/search.png)
 
 ### Get the request right
 
