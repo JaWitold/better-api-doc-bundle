@@ -98,10 +98,22 @@ test('search needs every word, in any order and case', () => {
 
 test('an empty search finds nothing', () => assert.deepEqual(names('  '), []));
 
-test('tags count every endpoint they are on, endpoints without a tag are under default', () => {
+const operation = (id, tags) => ({ getIn: ([, field]) => ({ operationId: id, tags: tags && { toArray: () => tags } })[field] });
+
+for (const [name, tags, expected] of [
+    ['one tag', ['Books'], ['Books']],
+    ['several tags', ['Orders', 'Books'], ['Orders', 'Books']],
+    ['a repeated tag', ['Orders', 'Orders'], ['Orders']],
+    ['an empty list', [], ['default']],
+    ['no tags', undefined, ['default']],
+]) {
+    test(`an endpoint is listed under its tags, or under default: ${name}`, () => assert.deepEqual(apiDocTagsOf(operation('a', tags)), expected));
+}
+
+test('tags count every endpoint they are on', () => {
     assert.deepEqual(
-        countTags([['Books'], ['Orders', 'Books'], undefined, [], ['Orders', 'Orders']]),
-        [['Books', 2], ['Orders', 2], ['default', 2]],
+        countTags([operation('a', ['Books']), operation('b', ['Orders', 'Books']), operation('c', undefined)]),
+        [['Books', 2], ['Orders', 1], ['default', 1]],
     );
 });
 

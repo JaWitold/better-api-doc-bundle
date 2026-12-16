@@ -213,7 +213,7 @@ function apiDocLayout(validateBody, { changedSince, changeOf, isNew }) {
                     const operations = props.tagObj.get('operations');
                     const counts = {
                         visible: operations.size,
-                        total: specSelectors.operations().count((operation) => props.tag === operation.getIn(['operation', 'tags', 0])) || operations.size,
+                        total: specSelectors.operations().count((operation) => apiDocTagsOf(operation).includes(props.tag)) || operations.size,
                         recent: operations.count(isNew),
                     };
 

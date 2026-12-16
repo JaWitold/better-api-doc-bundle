@@ -13,9 +13,15 @@ function searchApi(query, entries) {
         : [];
 }
 
-function countTags(tagsByEndpoint) {
+function apiDocTagsOf(operation) {
+    const tags = operation.getIn(['operation', 'tags'])?.toArray() ?? [];
+
+    return tags.length ? [...new Set(tags)] : ['default'];
+}
+
+function countTags(operations) {
     const counts = new Map();
-    tagsByEndpoint.forEach((tags) => new Set(tags?.length ? tags : ['default']).forEach((tag) => counts.set(tag, (counts.get(tag) ?? 0) + 1)));
+    operations.flatMap(apiDocTagsOf).forEach((tag) => counts.set(tag, (counts.get(tag) ?? 0) + 1));
 
     return [...counts];
 }
@@ -44,8 +50,10 @@ function apiDocHoldInView(find, milliseconds = 600) {
     scroll();
 }
 
-const apiDocFindOperation = (operationId) => [...document.querySelectorAll(`.opblock[id$="-${CSS.escape(operationId)}"]`)]
-    .find(({ id }) => !id.startsWith(`operations-${apiDocFavoritesTag}-`));
+const apiDocFindTag = (tag) => document.querySelector(`.opblock-tag[data-tag="${CSS.escape(tag)}"]`);
+
+const apiDocFindOperation = (tag, operationId) => apiDocFindTag(tag)?.closest('.opblock-tag-section')
+    .querySelector(`.opblock[id$="-${CSS.escape(operationId)}"]`);
 
 function useApiDocBackdrop(React, dialog) {
     const isPressed = React.useRef(false);
@@ -109,9 +117,10 @@ function apiDocNavigation(system) {
     const { specSelectors, layoutSelectors, layoutActions, apiDocActions } = system;
 
     const openOperation = (operation, onOpen = () => {}) => {
-        const tag = operation.getIn(['operation', 'tags', 0]);
         const operationId = operation.getIn(['operation', 'operationId']);
-        if (!apiDocIsListed(specSelectors, operationId)) {
+        const listedTag = apiDocListedTag(specSelectors, operation);
+        const tag = listedTag ?? apiDocTagsOf(operation)[0];
+        if (!listedTag) {
             apiDocActions.clearFilters();
         }
 
@@ -119,10 +128,10 @@ function apiDocNavigation(system) {
         layoutActions.show(['operations', tag, operationId], true);
         layoutActions.scrollToVirtualizedOperation(['operations', tag, operationId]);
         apiDocWhenRendered(
-            () => apiDocFindOperation(operationId),
+            () => apiDocFindOperation(tag, operationId),
             (element) => {
                 layoutActions.clearScrollToVirtualizedOperation();
-                apiDocHoldInView(() => apiDocFindOperation(operationId));
+                apiDocHoldInView(() => apiDocFindOperation(tag, operationId));
                 element.querySelector('.opblock-summary-control').focus({ preventScroll: true });
                 onOpen(element);
             },
@@ -130,7 +139,7 @@ function apiDocNavigation(system) {
     };
 
     const openTag = (tag) => {
-        const find = () => document.querySelector(`.opblock-tag[data-tag="${CSS.escape(tag)}"]`);
+        const find = () => apiDocFindTag(tag);
         if (!specSelectors.taggedOperations().has(tag)) {
             apiDocActions.clearFilters();
         }
@@ -198,10 +207,10 @@ function apiDocPalette() {
             method: operation.get('method'),
             summary: operation.getIn(['operation', 'summary']),
             deprecated: true === operation.getIn(['operation', 'deprecated']),
-            text: [apiDocOperationKey(operation), operation.getIn(['operation', 'summary']), operation.getIn(['operation', 'tags'])?.join(' ')].join(' '),
+            text: [apiDocOperationKey(operation), operation.getIn(['operation', 'summary']), ...apiDocTagsOf(operation)].join(' '),
             open: () => apiDocNavigation(props).openOperation(operation),
         })), [operations]);
-        const tags = React.useMemo(() => countTags(operations.toArray().map((operation) => operation.getIn(['operation', 'tags'])?.toArray())).map(([name, count], index) => ({
+        const tags = React.useMemo(() => countTags(operations.toArray()).map(([name, count], index) => ({
             id: `api-doc-option-tag-${index}`,
             name,
             count,

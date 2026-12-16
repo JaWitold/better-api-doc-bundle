@@ -30,8 +30,12 @@ const apiDocFavoritesTag = 'Favorites';
 
 const apiDocOperationKey = (operation) => `${operation.get('method').toUpperCase()} ${operation.get('path')}`;
 
-const apiDocIsListed = (specSelectors, operationId) => specSelectors.taggedOperations()
-    .some((tag) => tag.get('operations').some((operation) => operationId === operation.getIn(['operation', 'operationId'])));
+const apiDocListedTag = (specSelectors, operation) => {
+    const tags = specSelectors.taggedOperations();
+    const key = apiDocOperationKey(operation);
+
+    return apiDocTagsOf(operation).find((tag) => tags.getIn([tag, 'operations'])?.some((listed) => key === apiDocOperationKey(listed)));
+};
 
 const apiDocMethods = ['get', 'post', 'put', 'patch', 'delete'];
 
@@ -80,9 +84,8 @@ function apiDocEndpoints({ isNew }) {
     const opensSections = (filters, text) => filters.methods.length > 0 || 'only' === filters.deprecated || filters.isNewOnly || text?.length > 0;
 
     const withFavorites = (tags, favorites) => {
-        const operations = tags.toList().flatMap((tag) => tag.get('operations'))
-            .filter((operation) => favorites.includes(apiDocOperationKey(operation)))
-            .sortBy((operation) => favorites.indexOf(apiDocOperationKey(operation)));
+        const listed = tags.toList().flatMap((tag) => tag.get('operations'));
+        const operations = listed.clear().concat(favorites.map((key) => listed.find((operation) => key === apiDocOperationKey(operation))).filter(Boolean));
 
         return operations.size
             ? tags.clear().set(apiDocFavoritesTag, tags.first().delete('tagDetails').set('operations', operations)).concat(tags)
@@ -103,21 +106,23 @@ function apiDocEndpoints({ isNew }) {
             : key;
     };
 
-    const linkedOperationId = () => {
+    const linkedOperation = () => {
         try {
-            return decodeURIComponent(location.hash).split('/')[2];
+            return decodeURIComponent(location.hash).split('/').slice(1);
         } catch (e) {
-            return null;
+            return [];
         }
     };
 
     const revealLinkedOperation = (system, isPageLoad) => {
-        const operationId = linkedOperationId();
+        const [linkedTag, operationId] = linkedOperation();
         const operation = operationId && operationById(system, operationId);
-        if (operation && !apiDocIsListed(system.specSelectors, operationId)) {
+        const listedTag = operation && apiDocListedTag(system.specSelectors, operation);
+        if (operation && !listedTag) {
             apiDocNavigation(system.getSystem()).openOperation(operation);
         } else if (operation && isPageLoad) {
-            apiDocWhenRendered(() => apiDocFindOperation(operationId), () => apiDocHoldInView(() => apiDocFindOperation(operationId)));
+            const find = () => apiDocFindOperation(linkedTag, operationId) ?? apiDocFindOperation(listedTag, operationId);
+            apiDocWhenRendered(find, () => apiDocHoldInView(find));
         }
     };
 
@@ -227,7 +232,7 @@ function apiDocEndpoints({ isNew }) {
                             return original(key);
                         }
 
-                        return 'operations' === type ? [operationById(system, operationId).getIn(['operation', 'tags', 0]), operationId] : [];
+                        return 'operations' === type ? [apiDocTagsOf(operationById(system, operationId))[0], operationId] : [];
                     },
                 },
             },
@@ -246,7 +251,7 @@ function apiDocEndpoints({ isNew }) {
                 const query = 'string' === typeof text ? text : '';
                 const count = countOf(filters);
                 const tags = specSelectors.taggedOperations();
-                const visible = tags.delete(apiDocFavoritesTag).reduce((sum, tag) => sum + tag.get('operations').size, 0);
+                const visible = new Set(tags.toList().flatMap((tag) => tag.get('operations')).map(apiDocOperationKey)).size;
                 const isFiltered = count > 0 || query.length > 0;
                 const openTags = tags.keySeq().map((tag) => ['operations-tag', tag])
                     .filter((key) => layoutSelectors.isShown(key, false)).toArray();
@@ -383,7 +388,7 @@ function apiDocEndpoints({ isNew }) {
                 return system.React.createElement(Original, {
                     ...props,
                     operationProps: isFavoriteRow
-                        ? operationProps.set('tag', operationById(system, operationProps.get('operationId')).getIn(['operation', 'tags', 0]))
+                        ? operationProps.set('tag', apiDocTagsOf(operationById(system, operationProps.get('operationId')))[0])
                         : operationProps,
                 });
             },

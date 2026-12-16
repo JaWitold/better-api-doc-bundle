@@ -86,7 +86,7 @@ function apiDocHistory() {
             }
             oas3Actions.setRequestBodyValue({ value: entry.requestBody, pathMethod });
         }
-        layoutActions.show(['operations', operation.getIn(['operation', 'tags', 0]), operation.getIn(['operation', 'operationId']), 'try-it-out'], true);
+        apiDocTagsOf(operation).forEach((tag) => layoutActions.show(['operations', tag, operation.getIn(['operation', 'operationId']), 'try-it-out'], true));
         apiDocNavigation(system).openOperation(operation, (element) => {
             if (!entry.requestBody && operation.hasIn(['operation', 'requestBody'])) {
                 clearBodyEditor(element);
