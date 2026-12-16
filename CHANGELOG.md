@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 ## Unreleased
 
+## 1.0.0 - 2026-12-16
+
 ### Added
 
 - Docs page for NelmioApiDocBundle's Swagger UI: light and dark theme, phone layout, Ctrl+K search, filters with shareable URLs,
