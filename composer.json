@@ -1,0 +1,77 @@
+{
+    "name": "jawitold/better-api-doc-bundle",
+    "description": "Keep NelmioApiDocBundle, get a better docs page: dark mode, Ctrl+K search, sign-in, favorites, request history, live body validation, TypeScript copy and API change markers.",
+    "keywords": [
+        "symfony",
+        "bundle",
+        "nelmio",
+        "api-doc",
+        "api doc",
+        "openapi",
+        "swagger",
+        "swagger-ui",
+        "documentation",
+        "rest",
+        "api",
+        "oasdiff",
+        "changelog"
+    ],
+    "type": "symfony-bundle",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "JaWitold"
+        }
+    ],
+    "require": {
+        "php": ">=8.2",
+        "nelmio/api-doc-bundle": "^5.0",
+        "symfony/config": "^6.4 || ^7.4 || ^8.0",
+        "symfony/console": "^6.4 || ^7.4 || ^8.0",
+        "symfony/dependency-injection": "^6.4 || ^7.4 || ^8.0",
+        "symfony/filesystem": "^6.4 || ^7.4 || ^8.0",
+        "symfony/http-kernel": "^6.4 || ^7.4 || ^8.0",
+        "symfony/process": "^6.4 || ^7.4 || ^8.0",
+        "symfony/twig-bundle": "^6.4 || ^7.4 || ^8.0",
+        "twig/twig": "^3.14"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^11.5",
+        "symfony/asset": "^6.4 || ^7.4 || ^8.0",
+        "symfony/css-selector": "^6.4 || ^7.4 || ^8.0",
+        "symfony/dom-crawler": "^6.4 || ^7.4 || ^8.0",
+        "symfony/framework-bundle": "^6.4 || ^7.4 || ^8.0",
+        "symfony/property-access": "^6.4 || ^7.4 || ^8.0",
+        "symfony/serializer": "^6.4 || ^7.4 || ^8.0",
+        "symfony/validator": "^6.4 || ^7.4 || ^8.0",
+        "symfony/yaml": "^6.4 || ^7.4 || ^8.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "JaWitold\\BetterApiDocBundle\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "JaWitold\\BetterApiDocBundle\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "scripts": {
+        "demo": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php tests/App/console better-api-doc:changes --base-spec=tests/App/openapi-1.3.0.json",
+            "@php -S 127.0.0.1:8000 tests/App/index.php"
+        ],
+        "check": [
+            "php-cs-fixer fix --dry-run --diff",
+            "phpstan analyse",
+            "phpunit",
+            "node --test tests/js/*.test.mjs"
+        ]
+    }
+}
