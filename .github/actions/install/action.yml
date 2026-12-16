@@ -1,0 +1,22 @@
+name: Install PHP and Composer packages
+description: Sets up PHP and installs the Composer packages from the cache
+
+inputs:
+  php-version:
+    description: PHP version
+    default: '8.5'
+  dependencies:
+    description: lowest or highest
+    default: highest
+
+runs:
+  using: composite
+  steps:
+    - uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ inputs.php-version }}
+        coverage: none
+    # Restores and saves the Composer cache itself, per PHP version, dependency set and composer.json.
+    - uses: ramsey/composer-install@4.0.0
+      with:
+        dependency-versions: ${{ inputs.dependencies }}

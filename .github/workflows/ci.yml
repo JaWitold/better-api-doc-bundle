@@ -12,38 +12,44 @@ permissions:
   contents: read
 
 jobs:
-  tests:
+  composer:
+    name: composer.json
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: composer validate --strict
+
+  code-style:
+    name: Code style
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/install
+      - run: vendor/bin/php-cs-fixer fix --dry-run --diff
+
+  phpstan:
+    name: PHPStan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/install
+      - run: vendor/bin/phpstan analyse --no-progress
+
+  phpunit:
     name: PHP ${{ matrix.php }}, ${{ matrix.dependencies }} dependencies
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
-        php: ['8.2', '8.3', '8.4', '8.5']
+        php: ['8.2', '8.3', '8.4', '8.5', '8.6']
         dependencies: [lowest, highest]
     steps:
       - uses: actions/checkout@v7
-      - uses: shivammathur/setup-php@v2
+      - uses: ./.github/actions/install
         with:
           php-version: ${{ matrix.php }}
-          coverage: none
-      - uses: ramsey/composer-install@4.0.0
-        with:
-          dependency-versions: ${{ matrix.dependencies }}
+          dependencies: ${{ matrix.dependencies }}
       - run: vendor/bin/phpunit --testdox
-
-  quality:
-    name: Code style, PHPStan
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.5'
-          coverage: none
-      - run: composer validate --strict
-      - uses: ramsey/composer-install@4.0.0
-      - run: vendor/bin/php-cs-fixer fix --dry-run --diff
-      - run: vendor/bin/phpstan analyse --no-progress
 
   javascript:
     name: JavaScript
@@ -54,3 +60,27 @@ jobs:
         with:
           node-version: 24
       - run: node --test tests/js/*.test.mjs
+
+  playwright:
+    name: Playwright, ${{ matrix.dependencies }} dependencies
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dependencies: [lowest, highest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/install
+        with:
+          dependencies: ${{ matrix.dependencies }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-${{ matrix.dependencies }}
+          path: test-results
